@@ -1,0 +1,122 @@
+[
+  {
+    "source": "monitoring",
+    "service": "api-gateway",
+    "environment": "prod",
+    "message": "HOST UNREACHABLE: node down critical outage",
+    "raw": { "host": "api-gateway-1", "check": "ping" },
+    "title": "API Gateway Node Failure"
+  },
+  {
+    "source": "metrics",
+    "service": "db-primary",
+    "environment": "prod",
+    "message": "Database connection pool exhausted - critical",
+    "raw": { "connections": 1024, "limit": 1000 },
+    "title": "Primary DB Connection Pool Saturation"
+  },
+  {
+    "source": "metrics",
+    "service": "auth-service",
+    "environment": "prod",
+    "message": "Authentication latency spike: 2500ms",
+    "raw": { "latency_ms": 2500 },
+    "title": "Auth Service High Latency"
+  },
+  {
+    "source": "monitoring",
+    "service": "redis-cache",
+    "environment": "prod",
+    "message": "Cache eviction storm detected",
+    "raw": { "evictions": 15000 },
+    "title": "Redis Cache Eviction Storm"
+  },
+  {
+    "source": "logs",
+    "service": "checkout-api",
+    "environment": "prod",
+    "message": "Error spike: 5xx rate at 12%",
+    "raw": { "route": "/checkout", "rate": 0.12 },
+    "title": "Checkout API Critical Error Rate"
+  },
+  {
+    "source": "logs",
+    "service": "payment-service",
+    "environment": "prod",
+    "message": "External payment gateway timeout errors",
+    "raw": { "provider": "stripe", "timeout_ms": 5000 },
+    "title": "Payment Gateway Integration Timeout"
+  },
+  {
+    "source": "metrics",
+    "service": "search-api",
+    "environment": "prod",
+    "message": "Latency increased beyond SLA (1200ms)",
+    "raw": { "latency_ms": 1200 },
+    "title": "Search API SLA Breach"
+  },
+  {
+    "source": "logs",
+    "service": "frontend-app",
+    "environment": "prod",
+    "message": "Minor JS console errors detected",
+    "raw": { "error": "TypeError", "count": 15 },
+    "title": "Frontend Client-Side Warnings"
+  },
+  {
+    "source": "metrics",
+    "service": "inventory-service",
+    "environment": "prod",
+    "message": "Minor data skew detected",
+    "raw": { "skew": 5 },
+    "title": "Inventory Data Minor Inconsistency"
+  },
+  {
+    "source": "monitoring",
+    "service": "db-replica",
+    "environment": "prod",
+    "message": "Replication lag exceeded threshold: 45s",
+    "raw": { "lag_seconds": 45 },
+    "title": "DB Replica Lag Warning"
+  },
+  {
+    "source": "monitoring",
+    "service": "api-gateway",
+    "environment": "prod",
+    "message": "HOST UNREACHABLE: node down critical outage",
+    "raw": { "host": "api-gateway-2", "check": "ping" },
+    "title": "API Gateway Node Failure"
+  },
+  {
+    "source": "monitoring",
+    "service": "api-gateway",
+    "environment": "prod",
+    "message": "HOST UNREACHABLE: node down critical outage",
+    "raw": { "host": "api-gateway-3", "check": "ping" },
+    "title": "API Gateway Node Failure"
+  },
+  {
+    "source": "metrics",
+    "service": "db-primary",
+    "environment": "prod",
+    "message": "Database connection pool exhausted",
+    "raw": { "connections": 1025, "limit": 1000 },
+    "title": "Primary DB Connection Pool Saturation"
+  },
+  {
+    "source": "metrics",
+    "service": "message-queue",
+    "environment": "prod",
+    "message": "Kafka consumer lag > 10000 messages",
+    "raw": { "lag": 12500, "topic": "orders" },
+    "title": "Message Queue Consumer Lag"
+  },
+  {
+    "source": "logs",
+    "service": "checkout-api",
+    "environment": "prod",
+    "message": "Error spike: 5xx rate increased to 8%",
+    "raw": { "route": "/checkout", "rate": 0.08 },
+    "title": "Checkout API High Error Rate"
+  }
+]

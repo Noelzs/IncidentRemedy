@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Incident Management System</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
+        body { background: #f5f7fa; color: #1a1a1a; padding: 24px; }
+        .container { max-width: 1400px; margin: 0 auto; }
+        
+        .app-header { margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; }
+        .app-header h1 { font-size: 28px; font-weight: 600; color: #1a1a1a; }
+        
+        .nav-tabs { display: flex; gap: 4px; border-bottom: 1px solid #d0d7de; margin-bottom: 24px; }
+        .nav-tab { padding: 10px 20px; background: none; border: none; font-size: 14px; font-weight: 500; color: #5c6b7a; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+        .nav-tab:hover { color: #1976d2; }
+        .nav-tab.active { color: #1976d2; border-bottom-color: #1976d2; }
+        
+        .kpi-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px; margin-bottom: 24px; }
+        .kpi-card { background: white; border: 1px solid #e8ecf2; border-radius: 8px; padding: 16px; }
+        .kpi-label { font-size: 12px; color: #5c6b7a; text-transform: uppercase; margin-bottom: 8px; }
+        .kpi-value { font-size: 32px; font-weight: 600; color: #1a1a1a; }
+        
+        .main-layout { display: grid; grid-template-columns: 1fr 300px; gap: 20px; margin-bottom: 20px; }
+        
+        .widget { background: white; border: 1px solid #e8ecf2; border-radius: 8px; padding: 16px; margin-bottom: 16px; }
+        .widget-title { font-size: 14px; font-weight: 600; margin-bottom: 12px; color: #1a1a1a; display: flex; justify-content: space-between; align-items: center; }
+        .oncall-card { display: flex; align-items: center; gap: 12px; padding: 12px; background: #fafbfc; border-radius: 6px; }
+        .oncall-avatar { width: 40px; height: 40px; background: #1976d2; color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 600; }
+        .oncall-info { flex: 1; }
+        .oncall-name { font-weight: 600; }
+        .oncall-role { font-size: 12px; color: #5c6b7a; }
+        .event-item { padding: 8px 0; border-bottom: 1px solid #e8ecf2; font-size: 13px; }
+        .event-time { font-size: 11px; color: #5c6b7a; }
+        
+        .filters { display: flex; gap: 12px; margin-bottom: 20px; flex-wrap: wrap; }
+        .filter-input { padding: 8px 12px; border: 1px solid #d0d7de; border-radius: 6px; font-size: 13px; background: white; }
+        .table-container { background: white; border-radius: 8px; border: 1px solid #e8ecf2; overflow: hidden; }
+        table { width: 100%; border-collapse: collapse; }
+        th { text-align: left; padding: 12px 16px; background: #fafbfc; border-bottom: 1px solid #e8ecf2; font-size: 12px; font-weight: 500; color: #5c6b7a; text-transform: uppercase; cursor: pointer; }
+        th:hover { background: #f0f3f6; }
+        th.sorted-asc::after { content: ' ↑'; }
+        th.sorted-desc::after { content: ' ↓'; }
+        td { padding: 14px 16px; border-bottom: 1px solid #e8ecf2; font-size: 14px; }
+        tr { cursor: pointer; }
+        tr:hover { background: #fafbfc; }
+        tr.selected { background: #f0f7ff; border-left: 3px solid #1976d2; }
+        
+        .badge { display: inline-block; padding: 4px 10px; border-radius: 16px; font-size: 12px; font-weight: 500; text-transform: uppercase; }
+        .badge-critical { background: #fce8e6; color: #c5221f; }
+        .badge-high { background: #fee9e7; color: #c62828; }
+        .badge-medium { background: #fff3e0; color: #ef6c00; }
+        .badge-low { background: #e8f0fe; color: #1565c0; }
+        .badge-detected { background: #f1f3f4; color: #5c6b7a; }
+        .badge-triage { background: #fff3e0; color: #ef6c00; }
+        .badge-resolved { background: #e6f4ea; color: #137333; }
+        .badge-escalated { background: #fce8e6; color: #c5221f; }
+        .badge-post-mortem { background: #f3e8ff; color: #7c3aed; }
+        .alert-count { background: #1976d2; color: white; border-radius: 10px; padding: 2px 6px; font-size: 11px; margin-left: 6px; }
+        .service-link { color: #1976d2; font-weight: 500; }
+        
+        .overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.3); z-index: 99; display: none; }
+        .side-panel { position: fixed; top: 0; right: 0; bottom: 0; width: 520px; background: white; box-shadow: -4px 0 16px rgba(0,0,0,0.1); z-index: 100; transform: translateX(100%); transition: transform 0.2s; display: flex; flex-direction: column; }
+        .side-panel.open { transform: translateX(0); }
+        .panel-header { padding: 20px 24px; border-bottom: 1px solid #e8ecf2; display: flex; justify-content: space-between; align-items: center; }
+        .panel-title { font-size: 13px; color: #5c6b7a; }
+        .panel-close { background: none; border: none; font-size: 20px; cursor: pointer; color: #5c6b7a; }
+        .panel-content { flex: 1; overflow-y: auto; padding: 24px; }
+        .incident-title { font-size: 20px; font-weight: 600; color: #1976d2; margin-bottom: 20px; }
+        .detail-grid { display: grid; grid-template-columns: 120px 1fr; gap: 12px; margin-bottom: 24px; }
+        .detail-label { color: #5c6b7a; font-size: 13px; }
+        .detail-value { font-size: 14px; font-weight: 500; }
+        .action-bar { display: flex; gap: 12px; margin: 20px 0; padding: 16px 0; border-top: 1px solid #e8ecf2; border-bottom: 1px solid #e8ecf2; }
+        .section-title { font-size: 14px; font-weight: 600; margin-bottom: 16px; color: #1a1a1a; }
+        .timeline { margin-bottom: 24px; }
+        .timeline-step { display: flex; gap: 12px; margin-bottom: 12px; }
+        .timeline-icon { width: 24px; height: 24px; border-radius: 50%; background: #e8ecf2; display: flex; align-items: center; justify-content: center; font-size: 12px; }
+        .timeline-icon.completed { background: #137333; color: white; }
+        .timeline-icon.active { background: #1976d2; color: white; }
+        .timeline-content { flex: 1; }
+        .timeline-title { font-size: 14px; font-weight: 500; }
+        .timeline-time { font-size: 12px; color: #5c6b7a; }
+        .alert-item { padding: 12px; background: #fafbfc; border-radius: 6px; margin-bottom: 8px; }
+        .empty-state { text-align: center; padding: 40px; color: #5c6b7a; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        .ws-status { font-size: 13px; padding: 4px 10px; border-radius: 16px; background: #e8ecf2; }
+        .ws-connected { background: #e3f2fd; color: #1976d2; }
+        .btn { padding: 8px 16px; border: 1px solid #d0d7de; border-radius: 6px; background: white; font-size: 13px; cursor: pointer; }
+        .btn-primary { background: #1976d2; border-color: #1976d2; color: white; }
+        
+        /* Charts */
+        .charts-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+        .chart-card { background: white; border: 1px solid #e8ecf2; border-radius: 8px; padding: 16px; }
+        .chart-title { font-weight: 600; margin-bottom: 12px; }
+        
+        /* Infrastructure */
+        .infra-summary { display: flex; gap: 12px; margin-bottom: 20px; }
+        .summary-pill { padding: 8px 16px; background: white; border: 1px solid #e8ecf2; border-radius: 20px; }
+        .infra-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+        .infra-card { background: white; border: 1px solid #e8ecf2; border-radius: 8px; padding: 16px; border-left: 4px solid; }
+        .infra-card.green { border-left-color: #137333; }
+        .infra-card.yellow { border-left-color: #f59e0b; }
+        .infra-card.red { border-left-color: #c5221f; }
+        
+        /* On-Call */
+        .calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 10px; }
+        .calendar-day { background: white; border: 1px solid #e8ecf2; border-radius: 8px; padding: 12px; }
+        .calendar-day.today { border: 2px solid #1976d2; }
+        .avatar { width: 32px; height: 32px; background: #1976d2; color: white; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-weight: 600; font-size: 12px; margin-right: 8px; }
+        .escalation-step { padding: 12px 0; border-bottom: 1px solid #e8ecf2; }
+        .escalation-step:last-child { border-bottom: none; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="app-header">
+            <h1>Incident Management System</h1>
+        </div>
+        
+        <div class="nav-tabs">
+            <button class="nav-tab active" onclick="switchTab('dashboard')">Dashboard</button>
+            <button class="nav-tab" onclick="switchTab('analytics')">Analytics</button>
+            <button class="nav-tab" onclick="switchTab('oncall')">On-Call</button>
+            <button class="nav-tab" onclick="switchTab('infrastructure')">Infrastructure</button>
+        </div>
+        
+        <!-- Dashboard Tab -->
+        <div id="dashboard-tab" class="tab-content active">
+            <div class="kpi-grid">
+                <div class="kpi-card"><div class="kpi-label">Total Incidents</div><div class="kpi-value" id="kpiTotal">0</div></div>
+                <div class="kpi-card"><div class="kpi-label">Active Incidents</div><div class="kpi-value" id="kpiActive">0</div></div>
+                <div class="kpi-card"><div class="kpi-label">Resolved Today</div><div class="kpi-value" id="kpiResolved">0</div></div>
+                <div class="kpi-card"><div class="kpi-label">Critical (P1)</div><div class="kpi-value" id="kpiCritical">0</div></div>
+                <div class="kpi-card"><div class="kpi-label">Avg MTTR</div><div class="kpi-value" id="kpiMttr">—</div></div>
+            </div>
+            
+            <div class="main-layout">
+                <div>
+                    <div class="filters">
+                        <input type="text" class="filter-input" id="filterSearch" placeholder="Search incidents..." oninput="applyFilters()">
+                        <select class="filter-input" id="filterStatus" onchange="applyFilters()">
+                            <option value="">All statuses</option>
+                            <option value="detected">DETECTED</option>
+                            <option value="triage">TRIAGE</option>
+                            <option value="escalated">ESCALATED</option>
+                            <option value="resolved">RESOLVED</option>
+                            <option value="post-mortem">POST-MORTEM</option>
+                        </select>
+                        <select class="filter-input" id="filterPriority" onchange="applyFilters()">
+                            <option value="">All priorities</option>
+                            <option value="critical">P1 - CRITICAL</option>
+                            <option value="high">P2 - HIGH</option>
+                            <option value="medium">P3 - MEDIUM</option>
+                            <option value="low">P4 - LOW</option>
+                        </select>
+                        <span style="flex:1"></span>
+                        <span id="wsStatus" class="ws-status">WS: Connecting</span>
+                        <button class="btn" onclick="refreshAll()">Refresh</button>
+                    </div>
+                    
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th onclick="sortBy('id')" id="th-id">ID</th>
+                                    <th onclick="sortBy('status')" id="th-status">STATUS</th>
+                                    <th onclick="sortBy('priority')" id="th-priority">PRIORITY</th>
+                                    <th>Title</th>
+                                    <th>Service</th>
+                                    <th onclick="sortBy('created')" id="th-created">CREATED</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tableBody"><tr><td colspan="6" class="empty-state">Loading...</td></tr></tbody>
+                        </table>
+                    </div>
+                </div>
+                
+                <div>
+                    <div class="widget">
+                        <div class="widget-title">👥 On-Call Rotation</div>
+                        <div class="oncall-card">
+                            <div class="oncall-avatar" id="oncallAvatar">AC</div>
+                            <div class="oncall-info">
+                                <div class="oncall-name" id="oncallName">Alice Chen (L1)</div>
+                                <div class="oncall-role" id="oncallRole">Bob Smith (L2) • Carol Davis (L3)</div>
+                            </div>
+                        </div>
+                        <div style="margin-top: 12px; font-size: 13px; color: #5c6b7a;" id="oncallContact">
+                            📞 +1 (555) 555-0123<br>✉️ alice@example.com
+                        </div>
+                        <div style="margin-top: 12px; font-size: 12px; color: #5c6b7a; border-top: 1px solid #e8ecf2; padding-top: 12px;">
+                            ⏰ Escalation: L1 → L2 after 15s<br>
+                            🔔 Notifications: Slack + SMS (L1), Email (L2)
+                        </div>
+                    </div>
+                    
+                    <div class="widget">
+                        <div class="widget-title">🔧 Top Services</div>
+                        <div id="serviceBreakdown"></div>
+                    </div>
+                    
+                    <!--
+                    <div class="widget">
+                        <div class="widget-title">📡 Live Events</div>
+                        <div id="eventFeed">
+                            <div class="event-item"><span class="event-time">Just now</span><br>System online</div>
+                        </div>
+                    </div>
+                    -->
+                </div>
+            </div>
+        </div>
+        
+        <!-- Analytics Tab -->
+        <div id="analytics-tab" class="tab-content">
+            <div class="charts-grid">
+                <div class="chart-card"><div class="chart-title">MTTR Trend</div><canvas id="mttrChart"></canvas></div>
+                <div class="chart-card"><div class="chart-title">Incidents by Severity</div><canvas id="severityChart"></canvas></div>
+                <div class="chart-card"><div class="chart-title">Incidents per Service</div><canvas id="serviceChart"></canvas></div>
+                <div class="chart-card"><div class="chart-title">Incidents by Hour</div><canvas id="hourChart"></canvas></div>
+            </div>
+        </div>
+        
+        <!-- On-Call Tab -->
+        <div id="oncall-tab" class="tab-content">
+            <div class="widget">
+                <div class="widget-title">Weekly Rotation</div>
+                <div class="calendar-grid" id="oncallCalendar"></div>
+            </div>
+            <div class="widget">
+                <div class="widget-title">Escalation Chain</div>
+                <div id="escalationChain"></div>
+            </div>
+        </div>
+        
+        <!-- Infrastructure Tab -->
+        <div id="infrastructure-tab" class="tab-content">
+            <div class="infra-summary" id="infraSummary"></div>
+            <div class="infra-grid" id="infraGrid"></div>
+        </div>
+    </div>
+    
+    <div class="overlay" id="overlay" onclick="closePanel()"></div>
+    <div class="side-panel" id="sidePanel">
+        <div class="panel-header"><span class="panel-title" id="panelIncidentId">—</span><button class="panel-close" onclick="closePanel()">×</button></div>
+        <div class="panel-content" id="panelContent"></div>
+    </div>
+
+    <script>
+        const API = 'http://127.0.0.1:8000/api';
+        let incidents = [];
+        let analytics = null;
+        let ws = null;
+        let selectedId = null;
+        let sortColumn = 'id';
+        let sortDirection = 'desc';
+        let charts = {};
+        const priorityMap = { 'critical': 'P1', 'high': 'P2', 'medium': 'P3', 'low': 'P4' };
+        const priorityOrder = { 'critical': 1, 'high': 2, 'medium': 3, 'low': 4 };
+        
+        function switchTab(tab) {
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+            document.getElementById(tab + '-tab').classList.add('active');
+            event.target.classList.add('active');
+            if (tab === 'dashboard') refreshAll();
+            if (tab === 'analytics') renderAnalyticsCharts();
+            if (tab === 'oncall') renderOnCall();
+            if (tab === 'infrastructure') renderInfrastructure();
+        }
+        
+        function connectWS() {
+            ws = new WebSocket('ws://127.0.0.1:8000/api/ws');
+            ws.onopen = () => { 
+                document.getElementById('wsStatus').className = 'ws-status ws-connected'; 
+                document.getElementById('wsStatus').textContent = 'WS: Live'; 
+            };
+            ws.onmessage = (e) => { 
+                const d = JSON.parse(e.data); 
+                if (d.type === 'incident.updated') { 
+                    refreshAll(); 
+                    const inc = d.incident;
+                    if (!inc) return;
+        
+                    const idNum = inc.id || 0;
+                    const displayId = inc.display_id || `INC-${58990 + idNum - 1}`;
+                    const status = inc.status ? inc.status.toUpperCase() : 'UPDATED';
+        
+                    // Only show meaningful status changes
+                    if (status !== 'UPDATED') {
+                        addEvent(`${displayId} → ${status}`);
+                    }
+                } 
+            };
+            ws.onclose = () => { 
+                document.getElementById('wsStatus').textContent = 'WS: Reconnecting'; 
+                setTimeout(connectWS, 3000); 
+            };
+        }
+        
+        function addEvent(msg) {
+            const feed = document.getElementById('eventFeed');
+            const time = new Date().toLocaleTimeString();
+            feed.insertAdjacentHTML('afterbegin', `<div class="event-item"><span class="event-time">${time}</span><br>${msg}</div>`);
+            if (feed.children.length > 8) feed.removeChild(feed.lastChild);
+        }
+        
+        async function refreshAll() {
+            try {
+                const [incRes, anaRes] = await Promise.all([fetch(`${API}/incidents`), fetch(`${API}/analytics`).catch(() => null)]);
+                incidents = await incRes.json();
+                if (anaRes) analytics = await anaRes.json();
+                updateKPIs();
+                updateServiceBreakdown();
+                updateOnCall();
+                applyFilters();
+            } catch(e) { console.error(e); }
+        }
+        
+        function updateOnCall() {
+            const l1Name = document.getElementById('oncallName');
+            const l1Role = document.getElementById('oncallRole');
+            const l1Contact = document.getElementById('oncallContact');
+            const l1Avatar = document.getElementById('oncallAvatar');
+            if (l1Name) l1Name.textContent = 'Alice Chen (L1)';
+            if (l1Role) l1Role.textContent = 'Bob Smith (L2) • Carol Davis (L3)';
+            if (l1Contact) l1Contact.innerHTML = '📞 +1 (555) 555-0123<br>✉️ alice@example.com';
+            if (l1Avatar) l1Avatar.textContent = 'AC';
+        }
+        
+        function updateKPIs() {
+            const active = incidents.filter(i => !['resolved','post-mortem'].includes(i.status));
+            const resolved = incidents.filter(i => i.status === 'resolved');
+            const critical = incidents.filter(i => i.severity === 'critical' && !['resolved','post-mortem'].includes(i.status));
+            document.getElementById('kpiTotal').textContent = incidents.length;
+            document.getElementById('kpiActive').textContent = active.length;
+            document.getElementById('kpiResolved').textContent = resolved.length;
+            document.getElementById('kpiCritical').textContent = critical.length;
+            if (analytics?.mttr_seconds) {
+                const m = Math.floor(analytics.mttr_seconds / 60);
+                const s = Math.floor(analytics.mttr_seconds % 60);
+                document.getElementById('kpiMttr').textContent = `${m}m ${s}s`;
+            }
+        }
+        
+        function updateServiceBreakdown() {
+            const services = {};
+            incidents.forEach(i => { services[i.service] = (services[i.service] || 0) + 1; });
+            const sorted = Object.entries(services).sort((a,b) => b[1] - a[1]).slice(0, 5);
+            document.getElementById('serviceBreakdown').innerHTML = sorted.map(([s,c]) => `<div style="display:flex;justify-content:space-between;padding:4px 0;"><span>${s}</span><span>${c}</span></div>`).join('') || '—';
+        }
+        
+        function sortBy(col) {
+            if (sortColumn === col) sortDirection = sortDirection === 'asc' ? 'desc' : 'asc';
+            else { sortColumn = col; sortDirection = 'asc'; }
+            updateSortIndicators();
+            applyFilters();
+        }
+
+        function updateSortIndicators() {
+            document.querySelectorAll('th').forEach(th => th.classList.remove('sorted-asc', 'sorted-desc'));
+            const th = document.getElementById(`th-${sortColumn}`);
+            if (th) th.classList.add(sortDirection === 'asc' ? 'sorted-asc' : 'sorted-desc');
+        }
+        
+        function getSortedIncidents(list) {
+            return [...list].sort((a, b) => {
+                let valA, valB;
+                if (sortColumn === 'id') { valA = a.id; valB = b.id; }
+                else if (sortColumn === 'status') { const order = ['detected','triage','escalated','resolved','post-mortem']; valA = order.indexOf(a.status); valB = order.indexOf(b.status); }
+                else if (sortColumn === 'priority') { valA = priorityOrder[a.severity] || 99; valB = priorityOrder[b.severity] || 99; }
+                else if (sortColumn === 'created') { valA = new Date(a.created_at).getTime(); valB = new Date(b.created_at).getTime(); }
+                else return 0;
+                return sortDirection === 'asc' ? (valA > valB ? 1 : -1) : (valA < valB ? 1 : -1);
+            });
+        }
+
+        function applyFilters() {
+            const search = document.getElementById('filterSearch').value.toLowerCase();
+            const status = document.getElementById('filterStatus').value;
+            const priority = document.getElementById('filterPriority').value;
+            
+            let filtered = incidents.filter(i => {
+                if (search && !i.service.toLowerCase().includes(search) && !String(i.id).includes(search) && !i.title?.toLowerCase().includes(search)) return false;
+                if (status && i.status !== status) return false;
+                if (priority && i.severity !== priority) return false;
+                return true;
+            });
+            
+            filtered = getSortedIncidents(filtered);
+            
+            const tbody = document.getElementById('tableBody');
+            tbody.innerHTML = filtered.map(i => {
+                const priorityLabel = priorityMap[i.severity] || i.severity?.toUpperCase() || '—';
+                const displayId = i.display_id || 'INC-' + (58990 + i.id - 1);
+                return `
+                <tr class="${selectedId === i.id ? 'selected' : ''}" onclick="openPanel(${i.id})">
+                    <td><strong>${displayId}</strong>${i.alert_count > 1 ? `<span class="alert-count">+${i.alert_count-1}</span>` : ''}</td>
+                    <td><span class="badge badge-${i.status}">${i.status.toUpperCase()}</span></td>
+                    <td><span class="badge badge-${i.severity}">${priorityLabel}</span></td>
+                    <td>${i.title || i.service}</td>
+                    <td><span class="service-link">${i.service}</span></td>
+                    <td>${formatDateTime(i.created_at)}</td>
+                </tr>
+            `}).join('') || '<tr><td colspan="6" class="empty-state">No incidents found</td></tr>';
+        }
+
+        function formatDateTime(iso) {
+            const d = new Date(iso);
+            const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+            let hours = d.getHours();
+            const ampm = hours >= 12 ? 'pm' : 'am';
+            hours = hours % 12 || 12;
+            const mins = String(d.getMinutes()).padStart(2, '0');
+            return `${months[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()} ${hours}:${mins}${ampm}`;
+        }
+
+        function openPanel(id) {
+            const inc = incidents.find(i => i.id === id);
+            if (!inc) return;
+            selectedId = id;
+            applyFilters();
+            
+            const displayId = inc.display_id || 'INC-' + (58990 + inc.id - 1);
+            document.getElementById('panelIncidentId').textContent = displayId;
+            
+            const stages = ['detected', 'triage', 'escalated', 'resolved', 'post-mortem'];
+            const stageNames = { detected: 'Detected', triage: 'Triage', escalated: 'Escalated', resolved: 'Resolved', 'post-mortem': 'Post-Mortem' };
+            const currentIdx = stages.indexOf(inc.status);
+            const priorityLabel = priorityMap[inc.severity] || inc.severity?.toUpperCase();
+            
+            document.getElementById('panelContent').innerHTML = `
+                <div class="incident-title">${inc.title || inc.service}</div>
+                <div class="detail-grid">
+                    <div class="detail-label">Status</div><div class="detail-value"><span class="badge badge-${inc.status}">${inc.status.toUpperCase()}</span></div>
+                    <div class="detail-label">Priority</div><div class="detail-value"><span class="badge badge-${inc.severity}">${priorityLabel}</span></div>
+                    <div class="detail-label">Service</div><div class="detail-value">${inc.service}</div>
+                    <div class="detail-label">Assignee</div><div class="detail-value">${inc.owner || 'Unassigned'}</div>
+                    <div class="detail-label">Type</div><div class="detail-value">${inc.type}</div>
+                    <div class="detail-label">Created</div><div class="detail-value">${formatDateTime(inc.created_at)}</div>
+                    <div class="detail-label">Alerts</div><div class="detail-value">${inc.alert_count || 1} alert${inc.alert_count > 1 ? 's' : ''}</div>
+                </div>
+                <div class="action-bar">
+                    ${inc.status !== 'post-mortem' && !['resolved','post-mortem','escalated'].includes(inc.status) && inc.status !== 'triage' ? `<button class="btn btn-primary" onclick="ackIncident(${inc.id})">Acknowledge</button>` : ''}
+                    ${inc.status !== 'post-mortem' && !['resolved','post-mortem','escalated'].includes(inc.status) ? `<button class="btn" onclick="escalateIncident(${inc.id})">Escalate</button>` : ''}
+                    ${inc.status !== 'post-mortem' && !['resolved','post-mortem'].includes(inc.status) ? `<button class="btn" onclick="resolveIncident(${inc.id})">Resolve</button>` : ''}
+                    ${inc.status !== 'post-mortem' ? `<button class="btn" onclick="assignOwner(${inc.id})">Assign</button>` : ''}
+                </div>
+                <div class="timeline">
+                    <div class="section-title">Lifecycle</div>
+                    ${stages.map((s, idx) => {
+                        let state = idx < currentIdx ? 'completed' : idx === currentIdx ? 'active' : '';
+                        return `<div class="timeline-step"><div class="timeline-icon ${state}">${state === 'completed' ? '✓' : '●'}</div><div class="timeline-content"><div class="timeline-title">${stageNames[s]}</div><div class="timeline-time">${getTime(inc, s) || 'Pending'}</div></div></div>`;
+                    }).join('')}
+                </div>
+                <div><div class="section-title">Grouped Alerts</div>${inc.alert_count > 1 ? `<div class="alert-item"><strong>${inc.alert_count} alerts</strong> grouped into this incident</div>` : '<div class="empty-state">No grouped alerts</div>'}</div>
+            `;
+            
+            document.getElementById('overlay').style.display = 'block';
+            document.getElementById('sidePanel').classList.add('open');
+        }
+        
+        function closePanel() { document.getElementById('overlay').style.display = 'none'; document.getElementById('sidePanel').classList.remove('open'); selectedId = null; applyFilters(); }
+        function getTime(inc, stage) { const t = { detected: inc.created_at, triage: inc.acknowledged_at, escalated: inc.escalated_at, resolved: inc.resolved_at, 'post-mortem': inc.postmortem_at }[stage]; return t ? formatDateTime(t) : null; }
+
+        async function ackIncident(id) { if (!confirm('Acknowledge this incident?')) return; await fetch(`${API}/incidents/${id}/ack`, { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({owner: 'oncall'}) }); await refreshAll(); if (selectedId === id) openPanel(id); }
+        async function escalateIncident(id) { if (!confirm('Escalate this incident? This cannot be undone.')) return; await fetch(`${API}/incidents/${id}/escalate`, { method: 'POST' }); await refreshAll(); if (selectedId === id) openPanel(id); }
+        async function resolveIncident(id) { if (!confirm('Resolve this incident? This will close the incident.')) return; await fetch(`${API}/incidents/${id}/resolve`, { method: 'POST' }); await refreshAll(); if (selectedId === id) openPanel(id); }
+        function assignOwner(id) { 
+            const o = prompt('Owner email:'); 
+            if (o) {
+                fetch(`${API}/incidents/${id}/assign`, { 
+                    method: 'POST', 
+                    headers: {'Content-Type': 'application/json'}, 
+                    body: JSON.stringify({owner: o}) 
+                })
+                .then(() => { 
+                    refreshAll(); 
+                    if (selectedId === id) openPanel(id); 
+                })
+                .catch(e => console.error('Assign failed:', e));
+            }
+        }
+        
+        // Analytics Charts
+        function renderAnalyticsCharts() {
+            Object.values(charts).forEach(c => c?.destroy());
+            const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+            const mttrData = analytics?.mttr_trend || [22, 18, 25, 15, 30, 20, 12];
+            charts.mttr = new Chart(document.getElementById('mttrChart'), { type: 'line', data: { labels: days, datasets: [{ label: 'MTTR (minutes)', data: mttrData, borderColor: '#1976d2', backgroundColor: 'rgba(25,118,210,0.1)', tension: 0.3 }] }, options: { responsive: true } });
+            
+            const severityCounts = { critical: 0, high: 0, medium: 0, low: 0 };
+            incidents.forEach(i => { if (severityCounts[i.severity] !== undefined) severityCounts[i.severity]++; });
+            charts.severity = new Chart(document.getElementById('severityChart'), { type: 'doughnut', data: { labels: ['P1 - Critical', 'P2 - High', 'P3 - Medium', 'P4 - Low'], datasets: [{ data: [severityCounts.critical, severityCounts.high, severityCounts.medium, severityCounts.low], backgroundColor: ['#c5221f', '#ef6c00', '#f9ab00', '#1565c0'] }] } });
+            
+            const services = {};
+            incidents.forEach(i => { services[i.service] = (services[i.service] || 0) + 1; });
+            const topServices = Object.entries(services).sort((a,b) => b[1] - a[1]).slice(0, 6);
+            charts.service = new Chart(document.getElementById('serviceChart'), { type: 'bar', data: { labels: topServices.map(s => s[0]), datasets: [{ label: 'Incidents', data: topServices.map(s => s[1]), backgroundColor: '#1976d2' }] }, options: { indexAxis: 'y', plugins: { legend: { display: false } } } });
+            
+            const hourCounts = Array(24).fill(0);
+            incidents.forEach(i => { hourCounts[new Date(i.created_at).getHours()]++; });
+            charts.hour = new Chart(document.getElementById('hourChart'), { type: 'bar', data: { labels: Array.from({length: 24}, (_,i) => `${i}:00`), datasets: [{ label: 'Incidents', data: hourCounts, backgroundColor: '#7c3aed' }] } });
+        }
+        
+        // On-Call
+        function renderOnCall() {
+            const rotation = [{ day: 'Mon', name: 'Alice', initials: 'AC' }, { day: 'Tue', name: 'Alice', initials: 'AC' }, { day: 'Wed', name: 'Alice', initials: 'AC' }, { day: 'Thu', name: 'Bob', initials: 'BS' }, { day: 'Fri', name: 'Bob', initials: 'BS' }, { day: 'Sat', name: 'Carol', initials: 'CD' }, { day: 'Sun', name: 'Carol', initials: 'CD' }];
+            const today = new Date().getDay();
+            const todayIdx = today === 0 ? 6 : today - 1;
+            document.getElementById('oncallCalendar').innerHTML = rotation.map((d, i) => `<div class="calendar-day ${i === todayIdx ? 'today' : ''}"><div style="font-weight:600">${d.day}</div><div style="margin-top:8px"><span class="avatar">${d.initials}</span> ${d.name}</div><div style="font-size:11px;color:#5c6b7a;margin-top:6px">Primary: 9am-9pm</div></div>`).join('');
+            
+            const chain = [{ name: 'Alice Chen', role: 'L1 - Primary', email: 'alice@example.com', delay: 'Immediate' }, { name: 'Bob Smith', role: 'L2 - Secondary', email: 'bob@example.com', delay: 'After 15min' }, { name: 'Carol Davis', role: 'L3 - Manager', email: 'carol@example.com', delay: 'After 30min' }];
+            document.getElementById('escalationChain').innerHTML = chain.map(c => `<div class="escalation-step"><div style="display:flex;gap:12px"><span class="avatar">${c.name.split(' ').map(n => n[0]).join('')}</span><div><strong>${c.name}</strong> <span style="color:#5c6b7a;font-size:12px">${c.role}</span><br><span style="font-size:12px;color:#5c6b7a">${c.email} • ${c.delay}</span></div></div></div>`).join('');
+        }
+        
+        // Infrastructure
+        function renderInfrastructure() {
+            const services = {};
+            incidents.forEach(i => { if (!services[i.service]) services[i.service] = []; services[i.service].push(i); });
+            let healthy = 0, degraded = 0, down = 0;
+            const cards = Object.entries(services).map(([name, incs]) => {
+                const active = incs.filter(i => !['resolved','post-mortem'].includes(i.status));
+                let state = 'healthy';
+                if (active.some(i => i.severity === 'critical')) state = 'down';
+                else if (active.some(i => i.severity === 'high')) state = 'degraded';
+                if (state === 'healthy') healthy++; else if (state === 'degraded') degraded++; else down++;
+                return `<div class="infra-card ${state === 'down' ? 'red' : state === 'degraded' ? 'yellow' : 'green'}"><strong>${name}</strong><div style="margin:8px 0">${state === 'down' ? '🔴 Down' : state === 'degraded' ? '🟡 Degraded' : '🟢 Healthy'}</div><div style="font-size:13px;color:#5c6b7a">Incidents: ${incs.length}</div><div style="font-size:13px;color:#5c6b7a">Active: ${active.length}</div></div>`;
+            }).join('');
+            document.getElementById('infraSummary').innerHTML = `<span class="summary-pill">🟢 Healthy: ${healthy}</span><span class="summary-pill">🟡 Degraded: ${degraded}</span><span class="summary-pill">🔴 Down: ${down}</span>`;
+            document.getElementById('infraGrid').innerHTML = cards || '<div>No services</div>';
+        }
+        
+        connectWS();
+        refreshAll();
+        setInterval(refreshAll, 10000);
+    </script>
+</body>
+</html>

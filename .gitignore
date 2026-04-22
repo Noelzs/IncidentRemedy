@@ -1,0 +1,8 @@
+.venv/
+backend/incident.db
+backend/*.db
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+.DS_Store
+
