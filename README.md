@@ -53,12 +53,14 @@ Terminal A - API Server:
 bash
 
 cd IncidentRemedy
+
 uvicorn backend.app.main:app --reload --port 8000
 
 Terminal B - Background Worker:
 bash
 
 cd IncidentRemedy
+
 python -m backend.app.worker
 
 ## Start Frontend Dashboard
@@ -67,6 +69,9 @@ Terminal C:
 bash
 
 cd frontend
+
+npm install
+
 npm start
 
 Open http://localhost:3000 to view the dashboard.
