@@ -1,110 +1,80 @@
-## Event-Driven Incident Management System (Demo)
+#  IncidentRemedy - Event-Driven Incident Management System
 
-This repo is a **from-scratch incident orchestration engine** + **realtime dashboard** that demonstrates:
+A **from-scratch incident orchestration engine** + **realtime operational dashboard** built for modern DevOps teams. The system automatically detects, classifies, routes, and manages incidents through a complete lifecycle with tiered on-call escalations and real-time visibility.
 
-- **Event-driven processing** via a durable queue (`queue_messages` table)
-- **Classification + routing** into different workflows (**Infrastructure** vs **Application**)
-- **Full incident lifecycle**: detection → triage → escalation → resolution → post-mortem
-- **Priority handling**: infra incidents are always treated as **high priority**, auto-notified, auto-remediated, and **auto-escalated**
-- **Realtime UI** via WebSockets
-- **Optional analytics**: MTTR + incident frequency by service
+![License](https://img.shields.io/badge/license-MIT-blue)
+![Python](https://img.shields.io/badge/python-3.12+-blue)
+![FastAPI](https://img.shields.io/badge/FastAPI-0.100+-green)
+![React](https://img.shields.io/badge/React-18+-61dafb)
 
-### Architecture (local)
+---
 
-- **Backend API**: FastAPI (`backend/app/main.py`)
-- **Worker**: background queue consumer (`backend/app/worker.py`)
-- **Queue**: SQLite-backed durable queue table (`backend/app/queue.py`)
-- **DB**: SQLite (`backend/incident.db`)
-- **Frontend**: Vite + React dashboard (`frontend/`)
-- **Simulator**: sends synthetic alerts (`backend/scripts/simulate_alerts.py`)
+##  Features
 
-### Run it
+###  Core Capabilities
+- **Event-driven processing** via durable queue (`queue_messages` table)
+- **Intelligent classification** - Infrastructure vs Application incidents
+- **Smart deduplication** - Groups similar alerts using fingerprinting
+- **Complete incident lifecycle**: `detection → triage → escalation → resolution → post-mortem`
+- **Tiered on-call rotation** (L1 → L2 → L3) with auto-escalation
+- **Auto-remediation** for infrastructure incidents
+- **Real-time dashboard** with WebSocket updates
+- **Editable incident descriptions** for investigation notes
 
-#### 1) Backend (API + worker)
+###  Dashboard Features
+- **KPI Cards**: Total, Active, Resolved, Critical (P1), MTTR
+- **Live Incident Table**: Filterable, sortable, real-time updates
+- **Analytics Dashboard**: MTTR trends, severity distribution, service breakdown, hourly heatmap
+- **On-Call Rotation**: Weekly calendar + escalation chain visualization
+- **Infrastructure Health**: Service status monitoring (Healthy/Degraded/Down)
+- **Slide-out Detail Panel**: Full incident context + lifecycle timeline + grouped alerts
 
-```bash
-cd /Users/danish/Documents/hacka
-. .venv/bin/activate
-pip install -r backend/requirements.txt
-```
+###  Manual Controls
+- **Escalate** - Bump to next tier (L1→L2→L3)
+- **Resolve** - Close incident (triggers post-mortem for critical)
+- **Assign** - Reassign to specific engineer
+- **Edit Description** - Add investigation notes
 
-Terminal A:
+---
 
-```bash
-cd backend
-uvicorn app.main:app --host 127.0.0.1 --port 8000
-```
+### Tech Stack
+| Layer | Technology |
+|-------|------------|
+| **Backend API** | FastAPI (Python) |
+| **Worker** | Async Python with SQLModel |
+| **Queue** | SQLite-backed durable queue |
+| **Database** | SQLite (SQLModel ORM) |
+| **Frontend** | React 18 + Chart.js |
+| **Real-time** | WebSockets (FastAPI native) |
 
-Terminal B:
+## Start Backend Services
 
-```bash
-cd backend
-python -m app.worker
-```
+Terminal A - API Server:
+bash
 
-#### 2) Frontend dashboard
+cd IncidentRemedy
+uvicorn backend.app.main:app --reload --port 8000
 
-```bash
+Terminal B - Background Worker:
+bash
+
+cd IncidentRemedy
+python -m backend.app.worker
+
+## Start Frontend Dashboard
+
+Terminal C:
+bash
+
 cd frontend
-npm install
-npm run dev -- --host 127.0.0.1 --port 5173
-```
+npm start
 
-Open the dashboard at `http://127.0.0.1:5173`.
+Open http://localhost:3000 to view the dashboard.
 
-### Demo flows (required)
+## Seed Demo Data
 
-The simulator generates both required flows:
+Terminal D:
+bash
 
-- **Infrastructure incident**: `db-primary` “node down” outage
-  - **High priority**
-  - Immediate incident record creation
-  - Notifications: Slack + SMS (demo prints to console unless configured)
-  - Automated remediation action is triggered
-  - **Auto-escalates if unresolved** after `INCIDENT_INFRA_ESCALATE_AFTER_S` (default 15s)
-
-- **Application incident**: `checkout-api` “5xx error spike”
-  - Lower priority
-  - Logged + tracked through resolution
-  - Notification: Email (demo prints to console unless configured)
-  - No automatic escalation
-
-Run the demo:
-
-```bash
 cd backend
-. ../.venv/bin/activate
-python scripts/simulate_alerts.py --demo both --base-url http://127.0.0.1:8000
-```
-
-### Manual intervention controls
-
-From the UI you can:
-
-- **Acknowledge**
-- **Escalate**
-- **Resolve**
-
-Or via API:
-
-```bash
-curl -X POST http://127.0.0.1:8000/api/incidents/1/ack -H 'content-type: application/json' -d '{"owner":"oncall"}'
-curl -X POST http://127.0.0.1:8000/api/incidents/1/escalate
-curl -X POST http://127.0.0.1:8000/api/incidents/1/resolve
-```
-
-### Notification configuration (optional)
-
-By default, notifications are “noop” and print to stdout.
-
-You can configure:
-
-- **Slack**: `INCIDENT_SLACK_WEBHOOK_URL`
-- **Email SMTP**: `INCIDENT_EMAIL_SMTP_URL` (placeholder adapter)
-- **SMS Provider**: `INCIDENT_SMS_PROVIDER_URL` (placeholder adapter)
-
-### Notes / trade-offs
-
-- The “message queue” is implemented as a **durable queue table** to keep the demo self-contained (no Redis/Docker required).
-- If you want a real broker, you can swap `backend/app/queue.py` for Redis Streams, RabbitMQ, SQS, etc., without changing the workflow API.
-
+python scripts/simulate_alerts.py
